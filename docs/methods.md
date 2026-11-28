@@ -6,13 +6,13 @@ This document maps the primary manuscript's methods to the implementation. It do
 
 The outcome is a recorded campaign backer count, conditional on a campaign being completed, funded and found by the screening process. Given common parameters, campaigns are treated as independent and exchangeable; price regression additionally conditions on the recorded price. These assumptions are not established by the sample.
 
-For NB2, the mixing rate has Gamma shape $k=\delta^{-2}$ and rate $k/\mu$. SciPy's `nbinom(k,p)` uses $p=k/(k+\mu)$, so $E[Y]=\mu$ and $\operatorname{Var}(Y)=\mu+\delta^2\mu^2$. The exact Poisson likelihood is used at $\delta=0$ in profile calculations, avoiding an infinite shape at the boundary.
+For NB2, the mixing rate has Gamma shape $k=\delta^{-2}$ and rate $k/\mu$. SciPy's `nbinom(k,p)` uses $p=k/(k+\mu)$, so $E[Y]=\mu$ and $\mathrm{Var}(Y)=\mu+\delta^2\mu^2$. The exact Poisson likelihood is used at $\delta=0$ in profile calculations, avoiding an infinite shape at the boundary.
 
 For PLN, let $\sigma^2=\log(1+\delta^2)$ and $\log\Lambda\sim N(\alpha-\sigma^2/2,\sigma^2)$, where $\alpha=\log\mu$. Gamma and lognormal mixtures thus match **conditional** moments at every fixed $(\mu,\delta)$, but their fitted posteriors and posterior predictive moments need not match. They can differ across the bulk and tails without a universal quantile ordering.
 
 ## Priors and parameter measure
 
-The baseline is $\alpha\sim N(\log500,2^2)$ and $\delta\sim\operatorname{HalfNormal}(1/\operatorname{HalfNormalPPF}(0.9))$. The scale is about 0.608. The matched exponential has scale $1/\operatorname{ExponentialPPF}(0.9)$, about 0.434. These are choices assessed through sensitivity analysis, not independently measured launch information.
+The baseline is $\alpha\sim N(\log500,2^2)$ and $\delta\sim\mathrm{HalfNormal}(1/\mathrm{HalfNormalPPF}(0.9))$. The scale is about 0.608. The matched exponential has scale $1/\mathrm{ExponentialPPF}(0.9)$, about 0.434. These are choices assessed through sensitivity analysis, not independently measured launch information.
 
 The midpoint grids are uniform in **log mean and dispersion**, not mean and log dispersion. Constant cell volumes cancel in normalized posterior probabilities and LOO evidence ratios within a model. They would have to be retained for evidence comparisons between grids or parameter dimensions. The simulation uses a uniform **log-dispersion** grid and therefore includes the dispersion Jacobian and grid step.
 
@@ -34,7 +34,7 @@ Price regression uses $\alpha+\beta\log(p/200)$ and independent $\beta\sim N(0,s
 
 The PLN identity is
 
-$$p(y\mid\alpha,\sigma)=E_{G\sim\operatorname{Gamma}(y+1,1)}[f_{LN}(G\mid\alpha-\sigma^2/2,\sigma)].$$
+$$p(y\mid\alpha,\sigma)=E_{G\sim\mathrm{Gamma}(y+1,1)}[f_{LN}(G\mid\alpha-\sigma^2/2,\sigma)].$$
 
 The lognormal density includes the $1/G$ Jacobian. The common implementation in `numerics.pln_logpmf` accumulates weighted densities in log space. Numerical tests compare it with independent adaptive integration over log rate. Grid refinement checks resolution at specified domains; it does not bound truncation error, especially in extreme tails. Local Hermite quadrature is an approximation and its 32-node choice is not an independently proved error bound.
 

@@ -27,7 +27,7 @@ All eight prices are **provisional**. They combine reported early-bird/starting 
 
 The models are Poisson mixtures with common conditional mean and variance:
 
-$$Y_i\mid\Lambda_i\sim\operatorname{Poisson}(\Lambda_i),\quad E[Y_i]=\mu_i,\quad\operatorname{Var}(Y_i)=\mu_i+\delta^2\mu_i^2.$$
+$$Y_i\mid\Lambda_i\sim\mathrm{Poisson}(\Lambda_i),\quad E[Y_i]=\mu_i,\quad\mathrm{Var}(Y_i)=\mu_i+\delta^2\mu_i^2.$$
 
 | Method | Role in the research |
 |---|---|
