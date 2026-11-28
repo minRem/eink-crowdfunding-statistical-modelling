@@ -1,0 +1,48 @@
+{
+  "n": 8,
+  "mean": 874.625,
+  "median": 635.0,
+  "delta_mle": 0.8948871703669591,
+  "grids": [
+    {
+      "resolution": 160,
+      "prior": "halfnorm",
+      "quantiles": [
+        53,
+        663,
+        2845
+      ],
+      "elpd": -64.17206361802559
+    },
+    {
+      "resolution": 160,
+      "prior": "expon",
+      "quantiles": [
+        47,
+        657,
+        2884
+      ],
+      "elpd": -64.26529366256153
+    },
+    {
+      "resolution": 320,
+      "prior": "halfnorm",
+      "quantiles": [
+        53,
+        663,
+        2845
+      ],
+      "elpd": -64.17206357808129
+    },
+    {
+      "resolution": 320,
+      "prior": "expon",
+      "quantiles": [
+        47,
+        657,
+        2884
+      ],
+      "elpd": -64.26529362980133
+    }
+  ]
+}

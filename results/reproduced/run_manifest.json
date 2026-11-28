@@ -1,0 +1,128 @@
+{
+  "started_utc": "2026-11-27T19:06:15.415479+00:00",
+  "python": "3.11.0",
+  "platform": "macOS-27.2-arm64-arm-64bit",
+  "dependencies": {
+    "numpy": "1.26.4",
+    "scipy": "1.10.1",
+    "matplotlib": "3.7.1"
+  },
+  "data_sha256": "64c9a691669bdf0a17532b35ffc73e4761c7857cd44d4399aaab94c9514d31cc",
+  "source_sha256": {
+    "src/eink_crowdfunding/__init__.py": "dce102cdeec6aabd4e85e1566db7451adbd48f8429a63ed99ce15feb705911e6",
+    "src/eink_crowdfunding/analysis.py": "37e3191c4cd0afab60b147d4f549064f3945472215e5fffc6d8067a160abdd48",
+    "src/eink_crowdfunding/baseline.py": "c5293538341b4959f68abd37697e4d8c9d77294eabdfa0636695ec4de87380f5",
+    "src/eink_crowdfunding/count_sensitivity.py": "1830334c4f561d00a501337d61e528654828fd86867f78922f0eeb137050db92",
+    "src/eink_crowdfunding/credible_interval.py": "f6198a9cfe40510ef4905a53e8897f137b2d8f49e06db85aa35fb483b06f62a0",
+    "src/eink_crowdfunding/numerics.py": "f45866d827cfc597e9fe32330c0b11e1a77f5041b65e175e13adadd3169c6ee5",
+    "src/eink_crowdfunding/paths.py": "229e3fc0c1d1d9589bcdda2a61d3d21182885cf2c0163540c3c5b44c0bf0c381",
+    "src/eink_crowdfunding/price.py": "69dafc7a4fa98f938e01ca9492d3a6bfc97b4e98495f1fc268608daa80fd6826",
+    "src/eink_crowdfunding/sensitivity.py": "5e802baf40037dce6ba773e76f64ca90bb3c80b9b0242ca17bdc281970bcc301",
+    "src/eink_crowdfunding/validation.py": "98b494790e7bd59cfbee5443e9020e71b2fef92eafecd7b132b8a9569bf44d7f",
+    "src/eink_crowdfunding/verify.py": "173820043dc09c90790f820789bab995f8500a1aa49f7ea9cc2d2c428ab53590"
+  },
+  "tasks": [
+    {
+      "task": "baseline",
+      "command": [
+        "python",
+        "-m",
+        "eink_crowdfunding.baseline"
+      ],
+      "exit_code": 0,
+      "seconds": 4.423,
+      "log": "logs/baseline.txt"
+    },
+    {
+      "task": "price8",
+      "command": [
+        "python",
+        "-m",
+        "eink_crowdfunding.price"
+      ],
+      "exit_code": 0,
+      "seconds": 2.21,
+      "log": "logs/price8.txt"
+    },
+    {
+      "task": "price7",
+      "command": [
+        "python",
+        "-m",
+        "eink_crowdfunding.price",
+        "--exclude-linkuadro"
+      ],
+      "exit_code": 0,
+      "seconds": 1.88,
+      "log": "logs/price7.txt"
+    },
+    {
+      "task": "sensitivity",
+      "command": [
+        "python",
+        "-m",
+        "eink_crowdfunding.sensitivity"
+      ],
+      "exit_code": 0,
+      "seconds": 0.509,
+      "log": "logs/sensitivity.txt"
+    },
+    {
+      "task": "validation",
+      "command": [
+        "python",
+        "-m",
+        "eink_crowdfunding.validation"
+      ],
+      "exit_code": 0,
+      "seconds": 3.468,
+      "log": "logs/validation.txt"
+    },
+    {
+      "task": "analysis",
+      "command": [
+        "python",
+        "-m",
+        "eink_crowdfunding.analysis"
+      ],
+      "exit_code": 0,
+      "seconds": 34.042,
+      "log": "logs/analysis.txt"
+    },
+    {
+      "task": "intervals",
+      "command": [
+        "python",
+        "-m",
+        "eink_crowdfunding.credible_interval"
+      ],
+      "exit_code": 0,
+      "seconds": 0.644,
+      "log": "logs/intervals.txt"
+    },
+    {
+      "task": "counts",
+      "command": [
+        "python",
+        "-m",
+        "eink_crowdfunding.count_sensitivity"
+      ],
+      "exit_code": 0,
+      "seconds": 0.872,
+      "log": "logs/counts.txt"
+    },
+    {
+      "task": "integrity",
+      "command": [
+        "python",
+        "-m",
+        "eink_crowdfunding.verify"
+      ],
+      "exit_code": 0,
+      "seconds": 0.042,
+      "log": "logs/integrity.txt"
+    }
+  ],
+  "complete": true,
+  "completed_utc": "2026-11-27T19:07:03.537267+00:00"
+}

@@ -1,0 +1,502 @@
+\documentclass[10pt, a4paper]{article}
+\usepackage[a4paper, margin=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[authoryear,round]{natbib}
+\setcitestyle{aysep={,},citesep={;}}
+\usepackage{hyperref}
+
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{slate}{HTML}{475569}
+\definecolor{accent}{HTML}{124D52}
+\definecolor{coral}{HTML}{B84A27}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navy,
+    urlcolor=accent,
+    citecolor=navy,
+    pdftitle={Small-Sample Statistical Modelling in Hardware Crowdfunding},
+    pdfauthor={Daniel Chen}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{slate}Daniel Chen}
+\fancyhead[R]{\footnotesize\color{slate}Small-Sample Statistical Modelling}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+\captionsetup[table]{skip=10pt, labelfont=bf, font=small}
+\captionsetup[figure]{skip=8pt, labelfont=bf, font=small}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\parskip}{0.20em}
+\setlength{\parindent}{1.2em}
+\emergencystretch=2em
+
+\newtheorem{proposition}{Proposition}
+
+\title{\vspace{-0.7cm}\color{navy}\Large\bfseries Small-Sample Statistical Modelling and Decision-Making in Hardware Crowdfunding:\\[0.35em]\large A Study of E-Paper Art Frames}
+\author{%
+    \normalsize\textbf{Daniel Chen}\\[0.3em]
+    \small Undergraduate mathematics research\\[0.15em]
+    \small Independent Research Project
+}
+\date{\normalsize November 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+\noindent Forecasting demand in emerging hardware markets requires inference from few heterogeneous comparators. Using eight completed, funded e-paper frame campaigns, we investigate how dispersion, distributional assumptions and prior specification affect predictive uncertainty and a single-batch inventory decision. We fit negative binomial (NB2) and Poisson--lognormal (PLN) models with matched conditional moments using deterministic numerical integration, and evaluate forecasts with direct leave-one-campaign-out log scores and continuous ranked probability scores. The predictive medians are approximately 663 and 550 backers, respectively, but the data provide little basis for choosing between the models or for adding reported entry price. A simulation study compares likelihood-based and Bayesian dispersion intervals over multiple sample sizes and dispersion regimes, focusing on the accuracy of estimates and intervals under positive overdispersion. The results illustrate sensitivity to cohort composition, prior scale and tail assumptions, and show how model disagreement propagates into inventory loss. The forecast is a conditional reference benchmark, not an estimate of unconditional launch demand.
+
+\noindent\textbf{Keywords:} Bayesian count models; overdispersion; small-sample inference; predictive scoring; numerical quadrature; inventory decisions.
+\end{abstract}
+
+\section{Introduction}
+
+Hardware ventures preparing a first crowdfunding campaign face an acute operational dilemma: tooling commitments and initial production batches must often be sized before public demand is observed, yet emerging product niches provide only a handful of historical comparators. Standard forecasting workflows either resort to informal point heuristics (such as a sample median) that ignore predictive uncertainty, or fit multi-predictor regressions and asymptotic Wald intervals that perform poorly when sample size $N$ is in the single digits.
+
+This study was motivated by a pre-launch demand forecasting problem encountered while working on \textbf{PixTree}, a standalone electronic-paper art frame, during the author's internship. The statistical analysis was subsequently conducted as an independent research project using publicly available campaign data, with particular emphasis on probability modelling, predictive uncertainty, and production decisions. Specifically, we address two research questions:
+\begin{enumerate}
+    \item \textbf{Applied forecasting:} Conditional on resembling prior funded e-paper art frame launches on Kickstarter, what predictive distribution of end-of-campaign backer counts is plausible for PixTree, and does advertised entry pledge price improve out-of-sample predictive accuracy over an intercept-only baseline?
+    \item \textbf{Methodological sensitivity:} How do sample size, prior choice and the assumed count distribution affect uncertainty in forecasts and production decisions?
+\end{enumerate}
+
+Rather than introducing weakly identified covariates onto a sparse cohort, we keep the model family parsimonious and concentrate rigor on deterministic numerical inference, sensitivity to the dispersion parameter $\delta = 1/\sqrt{\phi}$, leave-one-campaign-out predictive scores, and decision-theoretic propagation into inventory quantities.
+
+The remainder of the paper is organized as follows. Section~\ref{sec:data} defines the observation unit, cohort provenance, and price measurement rules. Section~\ref{sec:methods} specifies the moment-matched Poisson-mixture likelihoods, calibrated priors, and numerical integration schemes. Section~\ref{sec:dispersion} evaluates small-sample dispersion inference via profile likelihood, Monte Carlo coverage benchmarks, and prior-sensitivity checks. Section~\ref{sec:empirical} presents the empirical comparison of count models and entry-price regressions. Section~\ref{sec:decision} derives optimal single-batch production quantities under linear inventory losses, Section~\ref{sec:discussion} discusses the findings and limitations, and Section~\ref{sec:availability} documents the code and data. Appendix~\ref{app:sources} lists the campaign sources.
+
+\section{Data, Observation Unit, and Provenance}
+\label{sec:data}
+
+\subsection{Observation Unit and Screening Protocol}
+
+The target observation unit is one completed initial Kickstarter funding period for a standalone e-paper art or photo frame, with outcome $Y_i$ defined as the recorded public backer count for the completed campaign. Campaigns cancelled prior to completion are recorded separately because early termination alters exposure time and censors final demand. The eight records are treated as distinct launches; related creator launches, if identified in an expanded dataset, should be held out as groups rather than independently. Creator-level identifiers are not recorded in the campaign dataset.
+
+Public searches across Kickstarter, BackerKit, and Kicktraq, completed on 27 November 2026---including explicit queries for failed, unsuccessful, and cancelled e-ink frame launches---yielded eight completed, funded comparators launching between November 2024 and October 2026 (Table~\ref{tab:cohort}). Three additional leads were screened out of the primary cohort: \textit{PixFold} (excluded as a wallet-frame hybrid), \textit{WeClay Paper} (held pending confirmation of multi-use comparability and final count), and \textit{Inkolor} (recorded in the original screening notes as cancelled on 26 November 2026; that statement was not independently re-established, and its interim live count cannot substitute for a completed-period outcome). No independently verified campaign completing its full funding period below goal was located.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Convenience cohort of eight completed, funded e-paper art frame Kickstarter campaigns ($N = 8$). USD entry prices use the recorded conversion rates for HKD and EUR pledges.}
+\label{tab:cohort}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm} c r r >{\raggedright\arraybackslash}X l@{}}
+\toprule
+\textbf{Campaign} & \textbf{Period} & \textbf{Days} & \textbf{Backers} & \textbf{Entry Price (USD)} & \textbf{Source} \\
+\midrule
+LINKUADRO \textit{(gray)} & Nov--Dec 24 & 60 & 52 & \$521.06 \textit{(EUR~479)} & BackerKit \\
+Memoir & Jun--Jul 26 & 30 & 305 & \$148.98 \textit{(HK\$1,167)} & BackerKit \\
+JITRAINNO & Sep--Oct 26 & 45 & 396 & \$289.00 \textit{(approx.\ Echo-13)} & Kicktraq \\
+Reflection Frame & Jan--Feb 25 & 30 & 594 & \$249.00 \textit{(13.3'' early bird)} & Kickstarter \\
+InkJoy & Nov 25--Jan 26 & 45 & 676 & \$279.35 \textit{(HK\$2,172)} & BackerKit \\
+Inkanva & Oct--Nov 26 & 45 & 877 & \$159.00 \textit{(starting price)} & Kicktraq \\
+Fraimic & Sep--Oct 25 & 30 & 1,825 & \$299.00 \textit{(starting price)} & Kickstarter \\
+BLOOMIN8 & Mar--Apr 25 & 40 & 2,272 & \$167.00 \textit{(small frame)} & BackerKit \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+
+Across the eight campaigns, end-of-period backer counts have a sample median of $635$, a sample mean of $874.625$, and span more than an order of magnitude ($52$ to $2{,}272$).
+
+\subsection{Price Measurement and Comparability}
+
+The intended price covariate $p_i$ is the lowest publicly available launch pledge including one complete frame, excluding shipping. Five entry prices are drawn from secondary hardware reports or campaign coverage. The remaining three are calculated from recorded Kickstarter reward amounts and launch-date exchange rates documented in \texttt{campaigns.csv}. The currency conversions are arithmetically consistent, but reward eligibility and the underlying exchange-rate sources remain unverified; all prices are therefore treated as provisional:
+\begin{itemize}
+    \item \textbf{Memoir:} 7.3-inch Super Early Bird tier at HK\$1,167 (59 claimed, 41 remaining of 100), converted at $7.8334~\text{HKD/USD}$ to $\$148.98$.
+    \item \textbf{InkJoy:} 10-inch Launch Special tier at HK\$2,172, converted at $7.7753~\text{HKD/USD}$ to $\$279.35$.
+    \item \textbf{LINKUADRO:} Reported EUR~479 reward amount (tier name and public eligibility unconfirmed), converted at $1.0878~\text{USD/EUR}$ to $\$521.06$.
+\end{itemize}
+
+Three provenance caveats govern inference. First, because the cohort is a convenience sample of funded campaigns with unknown inclusion probabilities for unfunded launches, all predictive distributions condition on launch funding rather than unconditional market entry. Second, the campaign outcome records indicate that \textit{JITRAINNO}'s end-of-campaign tracker recorded $396$ backers whereas later Kickstarter records displayed $404$--$405$; the analysis retains $396$ as the recorded tracker observation. Third, nominal entry prices mix screen sizes ($7.3''$ to $13.3''$) and early-bird tier structures, and \textit{LINKUADRO} differs jointly in display technology (grayscale) and campaign duration ($60$ days versus $30\text{--}45$ days). We therefore evaluate all price regressions both on the complete $N = 8$ cohort and on the $N = 7$ color-frame sensitivity subset excluding \textit{LINKUADRO}.
+
+
+\subsection{Target distribution and selection assumptions}
+Let $S=1$ denote completion with funding and $A=1$ denote ascertainment by the public search and eligibility protocol. The fitted population is a reference distribution for $Y\mid S=1,A=1$, rather than an unconditional demand distribution. Conditional on model parameters (and price where included), the likelihood assumes independent, exchangeable campaign outcomes. Applying the baseline to PixTree additionally assumes its funded launch is comparable to this reference population. Campaign duration, display technology, launch date, audience reach, funding target and marketing expenditure may break that assumption; $\delta$ therefore combines residual heterogeneity with any omitted systematic differences. The model does not establish representativeness or transportability.
+
+More generally, for pre-launch covariates $x$,
+\[
+p(y\mid S=1,x)=\frac{P(S=1\mid Y=y,x)p(y\mid x)}{P(S=1\mid x)}.
+\]
+Funding depends on pledged amounts and goals, not merely the backer count. Neither this selection mechanism nor ascertainment probabilities are identified by the eight observations. The NB2 and PLN models are phenomenological approximations to the selected distribution; their support includes counts that could be incompatible with funding for a particular campaign. A goal-specific truncation or explicit selection model would require further data. Thus the predictions should not be read as a probability of funding or a forecast for an arbitrary launch.
+
+\section{Statistical Methodology}
+\label{sec:methods}
+
+\subsection{Moment-Matched Poisson-Mixture Models}
+
+Crowdfunding backer counts are discrete, non-negative, and heavily overdispersed relative to a homogeneous Poisson process due to heterogeneous creator audiences, media coverage, and viral dynamics. We formulate $Y_i$ hierarchically as a Poisson mixture:
+\begin{equation}
+Y_i \mid \Lambda_i \sim \operatorname{Poisson}(\Lambda_i), \qquad \mathbb{E}[\Lambda_i] = \mu_i, \qquad \operatorname{CV}(\Lambda_i) = \frac{\sqrt{\operatorname{Var}(\Lambda_i)}}{\mu_i} = \delta \ge 0.
+\end{equation}
+By the laws of total expectation and total variance, every mixture in this class satisfies $\mathbb{E}[Y_i] = \mu_i$ and
+\begin{equation}
+\operatorname{Var}(Y_i) = \mu_i + \operatorname{Var}(\Lambda_i) = \mu_i + \delta^2 \mu_i^2.
+\end{equation}
+Parameterizing overdispersion through $\delta = 1/\sqrt{\phi}$ places the equidispersed Poisson model at the finite boundary $\delta = 0$ and gives $\delta$ a direct interpretation as the coefficient of variation of unobserved campaign-to-campaign demand.
+
+To isolate the impact of upper-tail assumptions while holding the first two moments fixed at every $(\mu_i, \delta)$, we compare two mixing distributions:
+\begin{itemize}
+    \item \textbf{Negative Binomial (NB2):} $\Lambda_i \sim \operatorname{Gamma}(\text{shape} = \delta^{-2},\; \text{rate} = \delta^{-2}/\mu_i)$ \citep{cameron2013}. The Gamma mixing density decays exponentially in the right tail and retains non-trivial mass near zero when $\delta$ is close to unity.
+    \item \textbf{Moment-Matched Poisson--Lognormal (PLN):} \citep{bulmer1974}
+    \begin{equation}
+    \log \Lambda_i \sim \mathcal{N}\!\left(\log \mu_i - \frac{1}{2}\sigma^2,\; \sigma^2\right), \qquad \sigma^2 = \log(1 + \delta^2).
+    \end{equation}
+    The mean-correcting offset $-\frac{1}{2}\sigma^2$ ensures $\mathbb{E}[\Lambda_i] = \mu_i$ and $\operatorname{Var}(\Lambda_i) = \delta^2 \mu_i^2$ identically to NB2, isolating the heavier right tail and vanishing zero-neighborhood density of the Lognormal distribution.
+\end{itemize}
+
+For the exploratory price regression, the log-mean links to centered log entry price:
+\begin{equation}
+\log \mu_i = \alpha + \beta \log\!\left(\frac{p_i}{200}\right),
+\end{equation}
+where $\exp(\alpha)$ represents expected backers at a $\$200$ reference price and $2^\beta = \exp(\beta \log 2)$ is the multiplicative change in expected backers associated with doubling entry price. The intercept-only baseline fixes $\beta = 0$.
+
+\subsection{Prior Specification}
+
+Across intercept-only comparisons, both NB2 and PLN share identical priors on the common moments $(\alpha, \delta)$:
+\begin{equation}
+\alpha \sim \mathcal{N}(\log 500,\, 2^2), \qquad \delta \sim \operatorname{HalfNormal}(\sigma_\delta),
+\end{equation}
+with $\sigma_\delta = 1/\Phi^{-1}(0.95) \approx 0.608$ calibrated so that $P(\delta < 1) = 0.90$. To assess sensitivity to prior shape near the Poisson boundary, we compare the Half-Normal prior against a quantile-matched $\operatorname{Exponential}(\lambda_\delta)$ prior also satisfying $P(\delta < 1) = 0.90$ ($\lambda_\delta = -\log 0.10 \approx 2.303$). At identical 90th percentiles, the Exponential prior places about 1.75 times as much density at $\delta = 0$ while simultaneously exhibiting a heavier right tail. For the price slope, we evaluate $\beta \sim \mathcal{N}(0, s^2)$ with $s \in \{0.5, 1.0\}$, corresponding to 95\% prior intervals of $[0.51, 1.97]$ and $[0.26, 3.89]$ for the price-doubling multiplier $2^\beta$.
+
+\subsection{Numerical Quadrature and Predictive Scoring}
+
+For model parameters $\theta$ and observed counts $\mathbf y$, Bayes' rule gives $p(\theta\mid\mathbf y)\propto p(\mathbf y\mid\theta)p(\theta)$. Predictions integrate over posterior uncertainty:
+\[
+p(\tilde y\mid\mathbf y)=\int p(\tilde y\mid\theta)p(\theta\mid\mathbf y)\,d\theta.
+\]
+
+
+Because the parameter space is two-dimensional for intercept-only models and three-dimensional with log-price, we avoid Markov chain Monte Carlo sampling noise and evaluate all posteriors via deterministic midpoint quadrature on uniform grids (\texttt{baseline}, \texttt{price}, \texttt{validation}).
+
+For the PLN marginal likelihood, direct summation or naive quadrature over $\lambda$ is numerically unstable at large counts ($y_i > 1{,}000$). Rewriting the Poisson kernel as a $\operatorname{Gamma}(y+1, 1)$ probability density yields the exact expectation identity
+\begin{equation}
+P(Y = y \mid \alpha, \sigma)
+= \int_{0}^{\infty} \frac{\lambda^y e^{-\lambda}}{y!}\, f_{\mathrm{LN}}(\lambda \mid \alpha, \sigma)\, d\lambda
+= \mathbb{E}_{\Lambda \sim \operatorname{Gamma}(y+1,\, 1)}\!\left[f_{\mathrm{LN}}(\Lambda \mid \alpha, \sigma)\right],
+\end{equation}
+which is approximated via Gauss--Legendre quadrature mapped through the $\operatorname{Gamma}(y+1, 1)$ quantile function. Grid refinement ($160$ vs.\ $320$ points in \texttt{baseline}; $140$ vs.\ $220$ points in \texttt{validation}; $64$ vs.\ $96$ points in \texttt{price}) yielded changes in summed log scores of at most $0.002$ for the tested grids. This is a numerical sensitivity check, not an error bound on grid truncation or tail quantiles. The integration is deterministic but approximate.
+
+Out-of-sample predictive performance is assessed by direct leave-one-campaign-out (LOO) cross-validation using two strictly proper scoring rules \citep{gneiting2007}:
+\begin{enumerate}
+    \item \textbf{Expected Log Predictive Density (LOO-ELPD):} $\sum_{i=1}^{N} \log p(y_i \mid y_{-i})$ \citep{vehtari2017}, computed on the quadrature grid via $\log \sum_g w_g p(y_i \mid \theta_g) p(y_{-i} \mid \theta_g) - \log \sum_g w_g p(y_{-i} \mid \theta_g)$ without importance-sampling approximation. Higher values are preferred.
+    \item \textbf{Continuous Ranked Probability Score (CRPS):} For independent draws $X,X'$ from predictive distribution $F$, $\mathrm{CRPS}(F,y)=E|X-y|-\tfrac12 E|X-X'|$. Lower scores are preferred. We approximate the expectations using seeded predictive draws ($10^5$ for price comparison and $2\times10^5$ for model comparison); the sorted-sample implementation is documented in the code.
+\end{enumerate}
+
+\section{Small-Sample Dispersion Inference and Prior Sensitivity}
+\label{sec:dispersion}
+
+\subsection{Likelihood-Based and Bayesian Estimates}
+
+In the intercept-only NB2 model, differentiating the log-likelihood with respect to $\mu$ yields $\hat{\mu} = \bar{y} = 874.625$ identically for every $\delta \ge 0$. Profiling the log-likelihood over $\delta$ gives maximum likelihood estimate $\hat{\delta} = 0.895$ and a nominal 95\% profile-likelihood confidence interval (via the $\chi^2_1$ cutoff) of $[0.605,\, 1.471]$. Under the Half-Normal prior, the Bayesian equal-tailed 95\% credible interval \citep{gelman2013} is $[0.623,\, 1.357]$, moderately regularizing the right tail of $\delta$.
+
+The profile log-likelihood is $\ell_p(\delta)=\max_{\mu}\ell(\mu,\delta)$. We use the conventional nominal 95\% likelihood-ratio cutoff $2\{\ell_p(\hat\delta)-\ell_p(\delta)\}\leq 3.841$ and a Wald interval based on local curvature of the log-dispersion profile. These are approximations and need not provide nominal coverage with very few observations. The Poisson case ($\delta=0$) is included in supplementary simulation rather than treated as a separate theoretical research question.
+
+\subsection{Finite-Sample Simulation}
+Following \citet{morris2019}, we generate 500 independent NB2 datasets for each setting, with sample sizes $N\in\{5,8,15,30\}$ and $\mu=874.625$, at $\delta=0.30$ and $0.90$. Three methods are evaluated on the same datasets: conventional profile-likelihood, continuous half-normal Bayesian equal-tailed, and log-dispersion Wald intervals. Mean and dispersion are unknown to the fitting procedures. Posterior probabilities are evaluated by numerical quadrature. Selected supplementary settings at zero and weak dispersion, and at $\mu=50$, appear in Appendix~\ref{app:simulation}; all 14 reported settings are retained in the numerical outputs. Bias is the mean estimate minus the true dispersion; RMSE is the square root of mean squared estimation error. Coverage is the proportion of intervals containing the true value, and median width measures precision.
+
+\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\caption{Finite-sample results for $\mu=874.625$, 500 datasets per row. Coverage percentages (P: profile; B: Bayesian; W: Wald) and median interval widths are reported on the dispersion scale; all Wald intervals are available in these settings.}\label{tab:coverage}
+\begin{tabular}{rrrrrrrrrr}\toprule
+$N$ & $\delta$ & Bias & RMSE & P (\%) & B (\%) & W (\%) & P width & B width & W width\\\midrule
+5 & 0.300 & -0.051 & 0.104 & 88.4 & 96.6 & 84.0 & 0.382 & 0.566 & 0.324 \\
+5 & 0.900 & -0.119 & 0.267 & 92.0 & 96.4 & 88.0 & 1.042 & 0.843 & 0.928 \\
+8 & 0.300 & -0.027 & 0.079 & 92.2 & 95.4 & 89.2 & 0.306 & 0.400 & 0.281 \\
+8 & 0.900 & -0.076 & 0.221 & 92.2 & 94.2 & 88.8 & 0.802 & 0.712 & 0.745 \\
+15 & 0.300 & -0.016 & 0.053 & 95.0 & 96.6 & 93.4 & 0.217 & 0.253 & 0.203 \\
+15 & 0.900 & -0.039 & 0.162 & 92.6 & 95.6 & 90.6 & 0.588 & 0.559 & 0.573 \\
+30 & 0.300 & -0.008 & 0.038 & 94.4 & 95.8 & 94.0 & 0.152 & 0.167 & 0.147 \\
+30 & 0.900 & -0.026 & 0.112 & 93.8 & 95.0 & 92.8 & 0.408 & 0.407 & 0.402 \\
+\bottomrule\end{tabular}\end{table}
+
+At $\delta=0.90$, the MLE bias decreases in magnitude from $-0.119$ at $N=5$ to $-0.026$ at $N=30$; RMSE decreases from $0.267$ to $0.112$. At $N=8$, the Bayesian interval covers 94.2\%, compared with 92.2\% for profile and 88.8\% for Wald. The corresponding median widths are 0.712, 0.802 and 0.745. At nominal 95\% coverage, the simulation standard error is about one percentage point. These differences describe the particular simulated regimes and are not formal tests of superiority. Simulations assume a correctly specified NB2 law; they cannot establish coverage under selection, dependence or misspecification.
+
+\subsection{Prior Predictive Checks and Cohort Sensitivity}
+The baseline $\alpha\sim N(\log 500,2^2)$ is a modeling choice, not independent evidence: it implies a central 95\% interval for the latent mean of about 10--25,200. We vary the dispersion-scale calibration $P(\delta<1)$ across 0.50, 0.75, 0.90 and 0.95, compare half-normal and exponential shapes at 0.90, and separately vary the log-mean prior center and scale. For each scenario, 200,000 prior predictive draws and deterministic posterior predictive quantiles are compared. These alternatives are sensitivity scenarios, not data-selected priors. Cohort sensitivity is evaluated using a five-campaign pilot subset and a seven-campaign subset excluding LINKUADRO.
+\begin{table}[htbp]\centering\small
+\caption{NB2 prior and posterior predictive 5th / 50th / 95th / 99th percentiles in backers. HN weak, intermediate and strong correspond to $P(\delta<1)=0.50,0.75,0.95$. Mean narrower uses SD 1; mean lower and higher use centers 250 and 1,000. Other assumptions follow the baseline.}
+\label{tab:prior}
+\begin{tabular}{lll}\toprule Scenario & Prior predictive & Posterior predictive\\\midrule
+HN base & 11 / 423 / 12962 / 52416 & 53 / 663 / 2845 / 4962 \\
+Exp base & 10 / 431 / 13118 / 53151 & 47 / 657 / 2884 / 5120 \\
+HN weak & 0 / 238 / 11861 / 55680 & 26 / 616 / 3128 / 5892 \\
+HN intermediate & 5 / 367 / 12875 / 53758 & 38 / 639 / 2994 / 5431 \\
+HN strong & 13 / 444 / 13334 / 52308 & 64 / 677 / 2755 / 4695 \\
+Mean narrower & 48 / 438 / 2789 / 6000 & 51 / 636 / 2661 / 4515 \\
+Mean lower & 5 / 210 / 6537 / 26479 & 52 / 652 / 2781 / 4820 \\
+Mean higher & 23 / 850 / 26163 / 106746 & 54 / 675 / 2913 / 5115 \\
+First five & 11 / 422 / 13120 / 54873 & 136 / 983 / 3428 / 5994 \\
+Without LINKUADRO & 11 / 422 / 13079 / 53828 & 132 / 837 / 2721 / 4461 \\
+\bottomrule\end{tabular}\end{table}
+The baseline prior allows both very low and very large launches, so upper-tail summaries require caution. The comparison of two matched prior shapes is only one sensitivity check; the range of results in Table~\ref{tab:prior} illustrates how scale, center and cohort inclusion can change predictive quantiles. The five-campaign subset is a historical pilot, not a random subsample; its difference from the full cohort cannot isolate a specific causal driver. No model is selected on the basis of these sensitivity runs.
+
+\section{Empirical Model Comparison and Price Association}
+\label{sec:empirical}
+
+\subsection{Negative Binomial versus Poisson--Lognormal}
+
+Table~\ref{tab:models} and Figure~\ref{fig:quantiles} compare direct LOO predictive performance and posterior predictive quantiles for the intercept-only NB2 and moment-matched PLN models on the eight funded campaigns (\texttt{validation}).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Direct leave-one-campaign-out predictive scores and simulated posterior predictive quantiles ($2 \times 10^5$ draws) for NB2 and moment-matched PLN on the eight funded campaigns.}
+\label{tab:models}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X r r@{}}
+\toprule
+\textbf{Validation Metric ($N = 8$ Funded Campaigns)} & \textbf{Negative Binomial} & \textbf{Poisson--Lognormal} \\
+\midrule
+Total LOO log score \textit{(higher preferred)} & \textbf{$-$64.17} & $-$65.54 \\
+Mean LOO CRPS in backers \textit{(lower preferred)} & 466.8 & \textbf{465.1} \\
+Posterior predictive 5th percentile & 54 & 105 \\
+Posterior predictive median (50th pct.) & 662 & 550 \\
+Posterior predictive 95th percentile & 2,845 & 2,849 \\
+Posterior predictive 99th percentile & $\approx$ 4,900 & $\approx$ 6,000 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.84\textwidth,
+    height=4.9cm,
+    xmin=0,
+    xmax=102,
+    ymin=0,
+    ymax=6400,
+    xlabel={Posterior predictive percentile (\%)},
+    ylabel={Predicted backers},
+    xtick={5,20,50,80,95,99},
+    tick label style={font=\footnotesize},
+    label style={font=\small},
+    axis lines*=left,
+    grid=major,
+    grid style={dashed, gray!35},
+    legend pos=north west,
+    legend style={font=\footnotesize, draw=gray!40}
+]
+\addplot[color=navy, very thick, mark=*, mark size=2pt] coordinates {
+    (5,54) (20,235) (50,662) (80,1463) (95,2845) (99,4900)
+};
+\addplot[color=coral, very thick, dashed, mark=square*, mark size=2pt] coordinates {
+    (5,105) (20,241) (50,550) (80,1260) (95,2849) (99,6000)
+};
+\legend{Negative Binomial (NB2), Poisson--Lognormal (moment-matched)}
+\end{axis}
+\end{tikzpicture}
+\caption{Posterior predictive quantile functions for NB2 and moment-matched PLN ($N = 8$). PLN is below NB2 at the 50th and 80th percentiles and above it at the 95th and 99th; the exact crossing is not identified.}
+\label{fig:quantiles}
+\end{figure}
+
+Deterministic quadrature gives an NB2 predictive median of $663$ versus $662$ from seeded simulation. Two empirical patterns are relevant:
+\begin{itemize}
+    \item \textbf{Single-campaign leverage:} While NB2 leads total LOO log score by $1.37$ points, \textit{LINKUADRO} ($52$ backers) alone contributes $1.63$ points to that margin because the Gamma mixing distribution assigns higher density near zero than the Lognormal. Across the other seven held-out contributions from the full-cohort analysis (not a refit on seven campaigns), the aggregate log-score difference reverses sign, and mean CRPS is virtually tied ($466.8$ vs.\ $465.1$ backers). Similarly, dropping \textit{LINKUADRO} from the plug-in NB2 fit shifts the median from $655$ to $849$ (\texttt{sensitivity}). Eight campaigns therefore provide insufficient evidence to select between Gamma and Lognormal mixing on aggregate scores alone.
+    \item \textbf{Bulk-below, tail-above quantile crossing:} Both models place the 95th percentile near $2{,}850$ backers, yet PLN predicts a substantially \textit{lower} median ($550$ vs.\ $662$) and a substantially \textit{higher} 99th percentile ($\approx 6{,}000$ vs.\ $\approx 4{,}900$; plug-in 99th percentiles without parameter uncertainty are $3{,}896$ vs.\ $3{,}611$). This quantile crossing is observed here, not a general consequence of heavier tails. Matching conditional moments at fixed parameters does not match the separately fitted posterior predictive moments.
+\end{itemize}
+
+\paragraph{Uncertainty in score differences.} For paired fold differences $d_i=\log p_A(y_i\mid y_{-i})-\log p_B(y_i\mid y_{-i})$, report the descriptive approximate standard error $\sqrt{N s_d^2}$, with $s_d^2$ the sample variance \citep{vehtari2017}. With $N=8$ and overlapping training sets this approximation is unstable, not a formal independent-fold test; small samples and influential observations are recognized difficulties in quantifying LOO model-comparison uncertainty \citep{sivula2025}. The NB2--PLN total difference is $1.365$ (approximate SE $1.800$); the pointwise differences are given in Table~\ref{tab:point}. As a simple nonparametric benchmark, the un-smoothed empirical distribution of the other campaigns yields mean LOO CRPS $503.4$ backers; its log score is not informative because it assigns zero mass to distinct held-out counts. Neither the empirical score nor the fitted model scores establish forecast calibration. The fitted posterior predictive means (variances) are 963.0 (1,151,945) for NB2 and 918.7 (1,860,274) for PLN, confirming that equal conditional moments do not imply equal marginal predictive moments.
+\begin{table}[htbp]\centering\small
+\caption{Pointwise paired LOO log-score differences on the eight campaigns. Positive entries favor the first named model. Price columns compare the price model to NB2 baseline at the indicated slope prior SD.}
+\label{tab:point}\begin{tabular}{lrrr}\toprule Campaign & NB2--PLN & Price ($s=.5$) & Price ($s=1$)\\\midrule
+Reflection Frame & -0.140 & +0.021 & +0.042 \\
+BLOOMIN8 & +0.182 & +0.129 & +0.305 \\
+Fraimic & +0.344 & -0.319 & -0.927 \\
+Memoir & -0.357 & -0.147 & -0.427 \\
+Inkanva & +0.081 & -0.003 & -0.047 \\
+LINKUADRO & +1.632 & +0.185 & +0.443 \\
+InkJoy & -0.071 & +0.022 & +0.042 \\
+JITRAINNO & -0.306 & +0.044 & +0.098 \\
+\bottomrule\end{tabular}\end{table}
+
+\subsection{Out-of-Sample Evaluation of Entry Pledge Price}
+
+Table~\ref{tab:price} compares the price model with the baseline on all eight campaigns and on the seven-campaign subset excluding \textit{LINKUADRO}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Leave-one-campaign-out comparison of log-price NB2 regression against the intercept-only NB2 baseline. Positive $\Delta\mathrm{ELPD}$ and negative $\Delta\mathrm{CRPS}$ indicate improvement.}
+\label{tab:price}
+\begin{tabular}{rrrrr}\toprule $N$ & Prior SD & $\Delta$ELPD & Approx. SE & $\Delta$CRPS\\\midrule
+8 & 0.5 & -0.067 & 0.449 & 13.2 \\
+8 & 1.0 & -0.469 & 1.227 & 48.5 \\
+7 & 0.5 & -0.468 & 0.165 & 28.3 \\
+7 & 1.0 & -1.051 & 0.364 & 66.4 \\
+\bottomrule\end{tabular}
+\end{table}
+
+The price model has lower observed log scores and higher observed CRPS in all four comparisons. The full-cohort score differences are small relative to their descriptive standard errors; the seven-campaign differences have a more consistent negative direction, but the subset is selected and the standard errors remain unreliable. These data provide no convincing evidence that entry price improves predictive performance, rather than evidence of a general detrimental effect. On all eight campaigns under $s = 1.0$, \textit{Fraimic} (\$299, $1{,}825$ backers) and \textit{Memoir} (\$148.98, $305$ backers) contradict a simple negative price-demand slope, contributing $-0.93$ and $-0.43$ points respectively to the held-out log-score penalty. Excluding \textit{LINKUADRO}---which pairs the highest price (\$521.06) with the lowest backer count ($52$)---further weakens the price association and doubles the log-score loss to $-1.051$. Even if a negative association appeared in a larger sample, cross-product observational associations cannot identify the causal elasticity of a PixTree price change without controlling for unobserved pre-launch email lists, advertising spend, and creator reach.
+
+\section{Decision-Theoretic Production Planning}
+\label{sec:decision}
+
+To evaluate how distributional assumptions propagate into an operational decision, consider committing to a single pre-launch production batch of $a \in \mathbb{Z}_{\ge 0}$ frames under a classical newsvendor inventory loss \citep{arrow1951}, conditional on the campaign reaching its funding goal. Let $M_j \in \{0, 1, 2\}$ denote hardware units ordered by backer $j$ (allowing rewardless pledges $M_j = 0$ and multi-frame bundles $M_j = 2$), assumed independent across backers and independent of total backer count $\tilde{Y}$. Total unit demand is the compound sum $U = \sum_{j=1}^{\tilde{Y}} M_j$.
+
+\begin{proposition}[Discrete Compound Newsvendor Optimum]
+Under linear overstock cost $c_o > 0$ per unsold unit and linear shortage cost $c_u > 0$ per unmet order, the expected loss $\mathcal{L}(a) = \mathbb{E}[c_o \max(a - U, 0) + c_u \max(U - a, 0)]$ is minimized over $a \in \mathbb{Z}_{\ge 0}$ by the smallest integer $a^*$ satisfying
+\begin{equation}
+F_U(a^*) \ge \frac{c_u}{c_o + c_u} = \frac{1}{1 + c_o/c_u},
+\end{equation}
+where $F_U(a) = P(U \le a)$ is the posterior predictive cumulative distribution function of $U$.
+\end{proposition}
+
+\begin{proof}
+For any $a \in \mathbb{Z}_{\ge 0}$, incrementing the batch size from $a$ to $a + 1$ incurs an additional overstock cost $c_o$ on the event $\{U \le a\}$ and avoids a shortage cost $c_u$ on the event $\{U \ge a + 1\}$. Hence the forward difference in expected loss is
+\[
+\mathcal{L}(a + 1) - \mathcal{L}(a) = c_o F_U(a) - c_u \bigl(1 - F_U(a)\bigr) = (c_o + c_u) F_U(a) - c_u.
+\]
+Since $F_U(a)$ is non-decreasing in $a$ and $c_o + c_u > 0$, $\mathcal{L}(a)$ is discretely convex and attains its minimum at the smallest integer $a^*$ for which $\mathcal{L}(a^* + 1) - \mathcal{L}(a^*) \ge 0$, which rearranges to $F_U(a^*) \ge c_u / (c_o + c_u)$.
+\end{proof}
+
+Table~\ref{tab:batch} evaluates $a^*$ across three illustrative unit-conversion mixes and three cost ratios (\texttt{validation}).
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Bayes-optimal single-batch production quantities $a^*$ across illustrative unit mixes and overstock-to-understock cost ratios $c_o/c_u$, conditional on a funded launch.}
+\label{tab:batch}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X c r r r@{}}
+\toprule
+\textbf{Unit Mix $P(M = 0, 1, 2)$} & \textbf{Model} & \textbf{$c_o/c_u = 4$} & \textbf{$c_o/c_u = 1$} & \textbf{$c_o/c_u = 0.25$} \\
+ & & \textit{(20th pct.)} & \textit{(50th pct.)} & \textit{(80th pct.)} \\
+\midrule
+$(0,\, 1.00,\, 0)$ \textit{[$\mathbb{E}[M] = 1.00$]} & NB2 / PLN & 235 / 241 & 662 / 550 & 1,463 / 1,260 \\
+$(0.10,\, 0.90,\, 0)$ \textit{[$\mathbb{E}[M] = 0.90$]} & NB2 / PLN & 211 / 216 & 596 / 495 & 1,316 / 1,134 \\
+$(0.05,\, 0.80,\, 0.15)$ \textit{[$\mathbb{E}[M] = 1.10$]} & NB2 / PLN & 258 / 265 & 728 / 605 & 1,609 / 1,386 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Quantile sensitivity.} In the fitted scenarios PLN yields fewer frames at the median and 80th percentile than NB2; the 99th percentile is higher. The direction of the difference changes across quantiles, and the exact crossing is not identified by a few plotted percentiles. The cost ratios are illustrative, not verified supplier economics. This is a result of the fitted models, not a universal implication of tail heaviness.
+
+\paragraph{Variance decomposition.} For independent identically distributed $M_j$ independent of $\tilde Y$,
+\[
+\operatorname{Var}(U)=E[\tilde Y]\operatorname{Var}(M)+E[M]^2\operatorname{Var}(\tilde Y).
+\]
+For the illustrative mix $(0.05,0.80,0.15)$, $E[M]=1.10$ and $\operatorname{Var}(M)=0.19$. At the plug-in values $\mu=874.625$, $\delta=0.90$, the two terms are approximately 166 and 751,000, so the first is about 0.022\% of total variance. This is a plug-in calculation, not an estimate of real pledge behavior or full posterior predictive variance. If a campaign-specific conversion variable $T$ changes the mean units per backer, the total variance instead includes $\operatorname{Var}(\tilde Y E[M\mid T])$ and an expected conditional variance term; campaign-level variation or dependence can materially change the result.
+
+\paragraph{Decision regret.} To compare the practical consequence of model disagreement, normalize $c_u=1$ and use one unit per backer. For models $j,k$, define conditional regret $\mathcal L_j(a_k^*)-\mathcal L_j(a_j^*)$; this is not observed business loss. Table~\ref{tab:regret} estimates losses with the same seeded posterior predictive draws used for the model-specific actions.
+\begin{table}[htbp]\centering\small
+\caption{Conditional expected loss at each model's preferred action and excess loss when using the other action (units of shortage cost).}\label{tab:regret}
+\begin{tabular}{rrrrrrr}\toprule Ratio & $a^*_{NB}$ & $a^*_{PLN}$ & $L_{NB}^*$ & $L_{PLN}^*$ & Regret NB & Regret PLN\\\midrule
+4 & 235 & 241 & 849.0 & 774.0 & 0.1 & 0.1 \\
+1 & 662 & 550 & 655.7 & 633.1 & 7.5 & 8.8 \\
+0.25 & 1463 & 1260 & 396.1 & 429.0 & 6.1 & 5.2 \\
+\bottomrule\end{tabular}\end{table}
+A decision robust to model disagreement could minimize a weighted average of losses or maximum regret, but the data do not determine model weights or the true loss. For an irrevocable order made before funding, an illustrative failure scenario with $U=0$ and funding probability $\pi$ gives $F_U(a)=(1-\pi)+\pi F_{U\mid S=1}(a)$ for $a\geq0$. The optimal quantile can be substantially lower; $\pi$ is not estimated here. Supplier minimums, alternative sales channels and salvage values require a different loss model.
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+The study provides a conditional reference benchmark rather than a validated PixTree demand forecast. The empirical comparison provides little evidence for either count likelihood over the other or for adding heterogeneous price measurements. The principal methodological contribution is an applied investigation of finite-sample inference, distributional sensitivity and decision propagation, not a new estimator. The simulations demonstrate differences in coverage, interval length and availability under specified NB2 data-generating laws; no method is uniformly preferred. The strong observed dispersion is an empirical property of this selected set and may reflect systematic campaign differences rather than a stable population parameter.
+
+Three constraints dominate application: unknown funding and ascertainment selection; absence of pre-launch audience, campaign goals, marketing and creator data; and unknown supplier economics and pledge mix. Future work should collect funded, unfunded and cancelled outcomes through a prospectively defined screening protocol, reconcile reward eligibility, and incorporate PixTree-specific lead conversion. These steps could improve transferability but their value is not measured here. Further statistical work could examine misspecified mixing distributions and model averaging.
+
+\section{Code and Data Availability}
+\label{sec:availability}
+
+The accompanying code reads \texttt{data/raw/campaigns.csv}. The modules \texttt{baseline}, \texttt{price}, \texttt{sensitivity} and \texttt{validation} implement the baseline fits, predictive comparisons and decision scenarios. The module \texttt{analysis} generates \texttt{results.json}, including prior sensitivity, pointwise predictive scores, predictive moments, decision regret and finite-sample coverage results. The repository includes only the methods and simulation settings reported in this paper. Random-number seeds are specified throughout; numerical integration, Monte Carlo estimates and grid-based endpoints remain approximate. Appendix~\ref{app:sources} links the underlying campaign outcome and price records; price provenance is discussed in Section~\ref{sec:data}. Run \texttt{python scripts/reproduce.py} from the repository root; \texttt{docs/reproduction.md} maps the outputs. Generative AI was used to assist with methodological exploration and computational checks during the research process. The standalone LaTeX source contains the numerical tables and figures and compiles with pdfLaTeX without external graphics.
+
+
+
+
+
+\begin{thebibliography}{99}
+\setlength{\bibhang}{1.5em}
+
+\bibitem[Arrow et~al.(1951)]{arrow1951}
+Arrow, K.J., Harris, T. and Marschak, J. (1951) `Optimal inventory policy',
+\textit{Econometrica}, 19(3), pp. 250--272.
+\href{https://doi.org/10.2307/1906813}{doi: 10.2307/1906813}.
+
+\bibitem[Bulmer(1974)]{bulmer1974}
+Bulmer, M.G. (1974) `On fitting the Poisson lognormal distribution to species-abundance data',
+\textit{Biometrics}, 30(1), pp. 101--110.
+\href{https://doi.org/10.2307/2529621}{doi: 10.2307/2529621}.
+
+\bibitem[Cameron and Trivedi(2013)]{cameron2013}
+Cameron, A.C. and Trivedi, P.K. (2013).
+\textit{Regression Analysis of Count Data} (2nd ed.).
+Cambridge University Press.
+
+\bibitem[Gelman et~al.(2013)]{gelman2013}
+Gelman, A., Carlin, J.B., Stern, H.S., Dunson, D.B., Vehtari, A. and Rubin, D.B. (2013).
+\textit{Bayesian Data Analysis} (3rd ed.).
+Chapman and Hall/CRC.
+
+\bibitem[Gneiting and Raftery(2007)]{gneiting2007}
+Gneiting, T. and Raftery, A.E. (2007) `Strictly proper scoring rules, prediction and estimation',
+\textit{Journal of the American Statistical Association}, 102(477), pp. 359--378.
+\href{https://doi.org/10.1198/016214506000001437}{doi: 10.1198/016214506000001437}.
+
+\bibitem[Morris et~al.(2019)]{morris2019}
+Morris, T.P., White, I.R. and Crowther, M.J. (2019) `Using simulation studies to evaluate statistical methods',
+\textit{Statistics in Medicine}, 38(11), pp. 2074--2102.
+\href{https://doi.org/10.1002/sim.8086}{doi: 10.1002/sim.8086}.
+
+\bibitem[Sivula et~al.(2025)]{sivula2025}
+Sivula, T., Magnusson, M., Alonzo Matamoros, A. and Vehtari, A. (2025) `Uncertainty in Bayesian leave-one-out cross-validation based model comparison',
+\textit{Bayesian Analysis}, advance online publication.
+\href{https://doi.org/10.1214/25-BA1569}{doi: 10.1214/25-BA1569}.
+
+\bibitem[Vehtari et~al.(2017)]{vehtari2017}
+Vehtari, A., Gelman, A. and Gabry, J. (2017) `Practical Bayesian model evaluation using leave-one-out cross-validation and WAIC',
+\textit{Statistics and Computing}, 27(5), pp. 1413--1432.
+\href{https://doi.org/10.1007/s11222-016-9696-4}{doi: 10.1007/s11222-016-9696-4}.
+
+\end{thebibliography}
+
+\appendix
+\section{Campaign Data Sources}
+\label{app:sources}
+
+Table~\ref{tab:evidence} lists the campaign and price source links recorded in the dataset. The observation and price measurement rules are defined in Section~\ref{sec:data}. All entry prices remain provisional; the recorded exchange-rate values and conversion directions are documented in \texttt{campaigns.csv}. The original reward eligibility and exchange-rate sources have not been fully verified. The public count records support all eight recorded values, but exact closing-time reconciliation remains incomplete. For InkJoy, Kickstarter and BackerKit show 676 while \href{https://www.kicktraq.com/projects/inkjoy/inkjoy-finally-a-true-paper-like-matte-finish-epaper-canvas/}{Kicktraq} records 661; for JITRAINNO, the tracker count is 396 and later Kickstarter records differ (404--405). The analysis retains the recorded inputs, so the response is best interpreted as a public campaign-count proxy rather than a uniformly verified exact closing count. Historical FX comparisons support the approximate rates, but do not independently establish all recorded rates as the same launch-date quote. A source verification register accompanies the data; exact source timing remains unresolved. A joint sensitivity scenario replacing the two counts with 661 and 405, respectively, changes the NB2 predictive 5th/50th/95th percentiles from 53/663/2,845 to 53/663/2,841 on a 160-point-per-axis grid; this does not resolve the closing-time discrepancies. Reward amounts and eligibility for the three currency-converted tiers remain provisional.
+
+\begin{table}[htbp]\centering\small
+\caption{Campaign outcome and entry-price sources. All price records are provisional; reward eligibility and exchange-rate provenance are discussed in the text.}\label{tab:evidence}
+\begin{tabular}{llll}\toprule Campaign & Count source & Price source & Price status\\\midrule
+Reflection Frame & \href{https://www.kickstarter.com/projects/creativedesignworx/reflection-frame-digital-photo-prints/}{Record} & \href{https://en.epaperia.com/News/461.html}{Record} & Secondary \\
+BLOOMIN8 & \href{https://www.backerkit.com/projects/arpobot/bloomin8-canvas-the-ai-powered-full-color-e-ink-art-frame}{Record} & \href{https://eu.36kr.com/en/p/3378871954957058}{Record} & Secondary \\
+Fraimic & \href{https://www.kickstarter.com/projects/445470967/fraimic-smart-e-ink-canvas-digital-picture-frame-with-ai}{Record} & \href{https://www.gadgetreview.com/fraimic-smart-canvas-display-all-of-the-art-on-earth-in-a-single-frame}{Record} & Secondary \\
+Memoir & \href{https://www.backerkit.com/projects/698611014/memoir-a-paper-like-e-ink-digital-frame}{Record} & \href{https://www.kickstarter.com/projects/698611014/memoir-a-paper-like-e-ink-digital-frame/rewards}{Record} & Recorded tier \\
+Inkanva & \href{https://www.kicktraq.com/projects/98798876/inkanva/}{Record} & \href{https://wisevoter.com/world/2026/10/20/inkanva-launches-light-powered-epaper-art-displays}{Record} & Secondary \\
+LINKUADRO & \href{https://www.backerkit.com/projects/linkuadro/linkuadro-more-than-a-frame}{Record} & \href{https://www.kickstarter.com/projects/linkuadro/linkuadro-more-than-a-frame/rewards}{Record} & Recorded tier \\
+InkJoy & \href{https://www.backerkit.com/projects/inkjoy/inkjoy-finally-a-true-paper-like-matte-finish-epaper-canvas}{Record} & \href{https://www.kickstarter.com/projects/inkjoy/inkjoy-finally-a-true-paper-like-matte-finish-epaper-canvas/rewards}{Record} & Recorded tier \\
+JITRAINNO & \href{https://www.kicktraq.com/projects/jitrainno/worlds-first-ai-powered-color-e-ink-art-frame/}{Record} & \href{https://odditymall.com/color-e-ink-art-frame/}{Record} & Secondary \\
+\bottomrule\end{tabular}\end{table}
+
+\section{Supplementary Simulation Results}
+\label{app:simulation}
+The additional settings include the Poisson case ($\delta=0$), weak overdispersion and a smaller mean ($\mu=50$). When $\delta=0$, the maximum likelihood estimate frequently lies on the boundary, and the log-dispersion Wald interval is unavailable there. A continuous prior with an equal-tailed credible interval excludes exact zero by construction. The usual profile-likelihood cutoff is only a nominal approximation and the simulated coverage at zero is conservative. These observations motivate caution, not a recommendation of one universally superior interval method.
+\begin{table}[htbp]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Supplementary results at $N=8$; 500 datasets per row. Coverage and Wald availability in percent; interval widths on dispersion scale. W summaries are conditional on availability. All reported settings are available in \texttt{results.json}.}\label{tab:suppcoverage}
+\begin{tabular}{rrrrrrrrrrrr}\toprule
+$\mu$ & $\delta$ & MLE=0 & Bias & RMSE & P & B & W & W avail. & P width & B width & W width\\\midrule
+875 & 0.000 & 66.0 & 0.007 & 0.013 & 99.4 & 0.0 & 0.0 & 33.8 & 0.045 & 0.065 & 0.146 \\
+875 & 0.030 & 27.4 & -0.009 & 0.019 & 98.6 & 97.8 & 98.3 & 72.6 & 0.065 & 0.087 & 0.082 \\
+50 & 0.000 & 66.0 & 0.027 & 0.053 & 98.4 & 0.0 & 0.0 & 33.8 & 0.180 & 0.257 & 0.705 \\
+50 & 0.126 & 25.8 & -0.035 & 0.081 & 98.2 & 97.6 & 97.6 & 74.0 & 0.267 & 0.341 & 0.358 \\
+50 & 0.300 & 1.0 & -0.040 & 0.106 & 90.8 & 95.0 & 99.0 & 98.8 & 0.379 & 0.466 & 0.368 \\
+50 & 0.900 & 0.0 & -0.075 & 0.232 & 92.4 & 95.8 & 90.6 & 100.0 & 0.843 & 0.748 & 0.799 \\
+\bottomrule\end{tabular}\end{table}
+\end{document}

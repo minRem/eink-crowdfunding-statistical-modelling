@@ -1,0 +1,6 @@
+Selected campaigns: 8, median 635
+NB MLE mean 874.6, delta 0.895
+160 halfnorm predictive q05/50/95 [53, 663, 2845] LOO ELPD -64.172
+160 expon predictive q05/50/95 [47, 657, 2884] LOO ELPD -64.265
+320 halfnorm predictive q05/50/95 [53, 663, 2845] LOO ELPD -64.172
+320 expon predictive q05/50/95 [47, 657, 2884] LOO ELPD -64.265

@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying unpublished undergraduate research manuscript."
+type: software
+title: "Small-Sample Statistical Modelling and Decision-Making in Hardware Crowdfunding: A Study of E-Paper Art Frames"
+authors:
+  - family-names: Chen
+    given-names: Daniel
+version: "1.0.1"
+abstract: "Research materials for an independent undergraduate study of selected funded e-paper frame crowdfunding campaigns; conditional count modelling, predictive evaluation and illustrative inventory decisions. Prepared locally; no institutional affiliation or endorsement is claimed."
+keywords:
+  - negative binomial
+  - Poisson-lognormal
+  - small samples
+  - Bayesian inference
+  - crowdfunding
+  - inventory decisions
+preferred-citation:
+  type: unpublished
+  title: "Small-Sample Statistical Modelling and Decision-Making in Hardware Crowdfunding: A Study of E-Paper Art Frames"
+  authors:
+    - family-names: Chen
+      given-names: Daniel
+  year: 2026
+  month: 11
+  notes: "Independent undergraduate research manuscript, unpublished. No institutional endorsement implied."

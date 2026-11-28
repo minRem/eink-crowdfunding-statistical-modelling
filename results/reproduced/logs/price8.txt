@@ -1,0 +1,13 @@
+Campaign count 8
+64 0.5 price minus baseline: total ELPD, mean CRPS -0.067 13.2
+64 1 price minus baseline: total ELPD, mean CRPS -0.469 48.1
+96 0.5 price minus baseline: total ELPD, mean CRPS -0.067 13.2
+96 1 price minus baseline: total ELPD, mean CRPS -0.469 48.5
+Reflection Frame 0.04 -13.95
+BLOOMIN8 0.3 -118.59
+Fraimic -0.93 286.85
+Memoir -0.43 287.79
+Inkanva -0.05 37.14
+LINKUADRO 0.44 -32.0
+InkJoy 0.04 -16.5
+JITRAINNO 0.1 -42.68

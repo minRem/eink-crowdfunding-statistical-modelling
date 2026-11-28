@@ -1,0 +1,2 @@
+All N 8 NB quantiles [ 655. 1907. 2426. 3611.] matched PLN [ 653.   1746.   2307.   3896.01]
+Without grayscale N 7 NB quantiles [ 849. 1880. 2273. 3138.] matched PLN [ 826. 1801. 2247. 3400.]

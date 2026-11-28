@@ -1,0 +1,10 @@
+{
+  "numerical_values_compared": 414,
+  "maximum_absolute_difference": 1.3969838619232178e-09,
+  "tolerance": "atol=1e-7, rtol=1e-10",
+  "differences": [],
+  "raw_data_sha256": "64c9a691669bdf0a17532b35ffc73e4761c7857cd44d4399aaab94c9514d31cc",
+  "data_unchanged": true,
+  "complete_execution": true,
+  "source_matches_run_manifest": true
+}

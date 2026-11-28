@@ -1,0 +1,12 @@
+Input checks: N=8, mean=874.625, median=635
+Memoir recorded-rate arithmetic 148.98
+LINKUADRO recorded-rate arithmetic 521.06
+InkJoy recorded-rate arithmetic 279.35
+comparison paired score and approximate SE [1.3652492149004587, 1.800008787137535]
+price paired score and approximate SE [-0.06732324727742167, 0.44893337813435374]
+price paired score and approximate SE [-0.4692717720249888, 1.227443592369235]
+price paired score and approximate SE [-0.4684945513497283, 0.16548155494073624]
+price paired score and approximate SE [-1.0507139850745872, 0.3641647975213528]
+Stored simulation checks: 14 reported settings, 7,000 datasets; bounds and RMSE/bias consistency pass
+Decision regret arithmetic passes
+Python syntax and stored numerical identities pass; see run manifest for execution status.

@@ -1,0 +1,5 @@
+# Exact top-level versions exercised in the preparation environment (Python 3.11.0).
+# NumPy and SciPy run the analysis; Matplotlib generates the repository figures.
+numpy==1.26.4
+scipy==1.10.1
+matplotlib==3.7.1
